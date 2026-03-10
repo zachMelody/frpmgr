@@ -4,14 +4,30 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: write
+
 jobs:
   build:
     name: Build
     runs-on: windows-latest
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+      SIGNPATH_ORGANIZATION_ID: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
     strategy:
       matrix:
         architecture: [x64, x86, arm64]
     steps:
+      - name: Detect optional SignPath signing
+        shell: powershell
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:SIGNPATH_API_TOKEN) -or [string]::IsNullOrWhiteSpace($env:SIGNPATH_ORGANIZATION_ID)) {
+            echo "SIGNING_ENABLED=false" >> $env:GITHUB_ENV
+            echo "SignPath secrets are not configured, release artifacts will be built without signing."
+          } else {
+            echo "SIGNING_ENABLED=true" >> $env:GITHUB_ENV
+          }
+
       - name: Checkout
         uses: actions/checkout@v4
 
@@ -91,6 +107,7 @@ jobs:
             bin/${{ matrix.architecture }}/actions.dll
 
       - name: Sign
+        if: env.SIGNING_ENABLED == 'true'
         uses: signpath/github-action-submit-signing-request@v1.2
         with:
           api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
@@ -102,6 +119,7 @@ jobs:
           output-artifact-directory: 'dist'
 
       - name: Verify and copy signed files
+        if: env.SIGNING_ENABLED == 'true'
         shell: cmd
         run: safe_copy dist frpmgr.exe bin\${{ matrix.architecture }} actions.dll installer\build\${{ matrix.architecture }}
 
@@ -117,6 +135,7 @@ jobs:
           path: installer/build/${{ matrix.architecture }}/frpmgr.msi
 
       - name: Sign
+        if: env.SIGNING_ENABLED == 'true'
         uses: signpath/github-action-submit-signing-request@v1.2
         with:
           api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
@@ -128,6 +147,7 @@ jobs:
           output-artifact-directory: 'dist'
 
       - name: Verify and copy signed files
+        if: env.SIGNING_ENABLED == 'true'
         shell: cmd
         run: safe_copy dist frpmgr.msi installer\build\${{ matrix.architecture }}
 
@@ -143,6 +163,7 @@ jobs:
           path: installer/build/${{ matrix.architecture }}/setup.exe
 
       - name: Sign
+        if: env.SIGNING_ENABLED == 'true'
         uses: signpath/github-action-submit-signing-request@v1.2
         with:
           api-token: '${{ secrets.SIGNPATH_API_TOKEN }}'
@@ -154,6 +175,7 @@ jobs:
           output-artifact-directory: 'dist'
 
       - name: Verify and copy signed files
+        if: env.SIGNING_ENABLED == 'true'
         shell: cmd
         run: safe_copy dist setup.exe installer\build\${{ matrix.architecture }}
 

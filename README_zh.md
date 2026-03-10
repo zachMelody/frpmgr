@@ -33,6 +33,39 @@ FRP 管理器是一个多节点、图形化反向代理工具，专为 Windows �
 
 ## 构建
 
+## 在线 Release（GitHub Actions）
+
+仓库已包含 `.github/workflows/releaser.yml`，当你在 GitHub 上发布 Release（`published`）时会自动触发构建和上传流程。
+
+> 你问“为什么编译需要 SignPath”：
+> - **本地自己用**不需要 SignPath，直接本地 `build.bat` 即可。
+> - SignPath 只用于 **GitHub 在线 Release 的代码签名**（给公开发布的安装包签名）。
+> - 现在工作流支持“可选签名”：没配 SignPath secrets 时会继续构建，但产物是未签名版本。
+
+如果你希望在线 Release 产物带签名，再按下面步骤配置 SignPath token。
+
+### 1) 生成 `SIGNPATH_API_TOKEN`
+
+1. 登录 [SignPath](https://app.signpath.io/)（如果你使用的是 Foundation 项目，入口通常也是从 SignPath 控制台进入）。
+2. 进入用户菜单中的 **API Tokens**（或个人设置里的 API Token 页面）。
+3. 新建一个 token（建议仅用于 CI，并按最小权限原则授予对应项目/签名策略权限）。
+4. 复制生成的 token（该值只会完整展示一次）。
+
+### 2) 获取 `SIGNPATH_ORGANIZATION_ID`
+
+在 SignPath 控制台进入你的组织设置页，复制 **Organization ID**（通常是一个固定字符串或 GUID）。
+
+### 3) 写入 GitHub 仓库 secrets
+
+在 GitHub 仓库中打开 **Settings → Secrets and variables → Actions → New repository secret**，新增：
+
+- `SIGNPATH_API_TOKEN`：填入第 1 步生成的 API Token
+- `SIGNPATH_ORGANIZATION_ID`：填入第 2 步获取的 Organization ID
+
+> 注意：`GITHUB_TOKEN` 由 GitHub Actions 自动提供，不需要手动创建。
+
+工作流会自动检测 secrets：若已配置则执行 SignPath 签名；若未配置则跳过签名并继续产出未签名安装包。
+
 要从源代码构建 FRP 管理器，您需要安装以下依赖项：
 
 - Go
